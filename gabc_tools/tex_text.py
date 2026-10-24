@@ -20,7 +20,7 @@ import html
 import re
 import unicodedata
 
-__all__ = ['tex_to_html', 'verses_html']
+__all__ = ['tex_to_html']
 
 # Control symbols / words that just produce a character.
 _CHARS = {
@@ -365,18 +365,3 @@ def tex_to_html(tex: str | None) -> str | None:
     nodes = _parse(_tokenize(tex))
     out = _finish(_Renderer(nodes).render({'b': False, 'i': False, 'red': False}))
     return out or None
-
-
-def verses_html(gabc_verses: str | None, tex_verses: str | None,
-                tex_verses_pdf: str | None = None) -> str | None:
-    """
-    The text-verse block GregoBase would set under the score, as HTML.
-
-    GregoBase renders ``gabc_verses`` (as notation) in preference to
-    ``tex_verses``, so a chant with both gets no text block. ``tex_verses_pdf``
-    (our reconstruction, see liturgio_tools.gregobase_sync.tex_verses_pdf)
-    stands in when the real TeX is missing.
-    """
-    if gabc_verses and gabc_verses.strip():
-        return None
-    return tex_to_html(tex_verses if tex_verses and tex_verses.strip() else tex_verses_pdf)

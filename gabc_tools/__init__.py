@@ -1,3 +1,11 @@
+from gabc_tools.elements import (
+    elements_gabc_body,
+    elements_gabc_header,
+    elements_verses_html,
+    first_verse_only,
+    load_elements,
+    to_elements,
+)
 from gabc_tools.gbchant import (
     GBChant,
     SyllableData,
@@ -12,6 +20,12 @@ from gabc_tools.gbchant import (
 )
 
 __all__ = [
+    'elements_gabc_body',
+    'elements_gabc_header',
+    'elements_verses_html',
+    'first_verse_only',
+    'load_elements',
+    'to_elements',
     'GBChant',
     'SyllableData',
     'GRENeumeCleaner',

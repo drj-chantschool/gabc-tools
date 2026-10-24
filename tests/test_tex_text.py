@@ -1,4 +1,4 @@
-from gabc_tools.tex_text import tex_to_html, verses_html
+from gabc_tools.tex_text import tex_to_html
 
 
 def test_pointing_breaks_and_accents():
@@ -28,12 +28,6 @@ def test_tabular_becomes_table():
 def test_unbalanced_braces_and_escaping():
     h = tex_to_html("\\item 2. Salv\\'avit {\\textbf{d\\'ex}tera <x> & y")
     assert h == '2. Salvávit <b>déx</b>tera &lt;x&gt;   y'
-
-
-def test_gabc_verses_take_precedence():
-    assert verses_html('2. A(g)', '2. text') is None
-    assert verses_html(None, '', '2.~text') == '2.\u00a0text'
-    assert verses_html(None, None) is None
 
 
 def test_gap_not_merged_into_red_run():
