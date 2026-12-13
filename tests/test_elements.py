@@ -15,10 +15,25 @@ def test_plain_string_is_one_gabc_element():
     assert to_elements({'gabc': ''}) == []
 
 
-def test_array_wins_over_verse_columns_and_keeps_options():
+def test_array_keeps_order_and_options():
     arr = [['tex', '\\vspace{1mm}', {}], ['gabc', BODY, {'annotation_prefix': 'x'}], ['gabc', 'B(f)']]
-    els = to_elements({'gabc': json.dumps(arr), 'gabc_verses': VERSES, 'tex_verses': 'text'})
+    els = to_elements({'gabc': json.dumps(arr)})
     assert els == [['tex', '\\vspace{1mm}', {}], ['gabc', BODY, {'annotation_prefix': 'x'}], ['gabc', 'B(f)', {}]]
+
+
+def test_array_verses_follow_last_gabc_element_and_tex_verses_close():
+    # GregoBase's render order for lists since upstream issue #20 (2026-12-13)
+    arr = [['tex', '\\vspace{1mm}'], ['gabc', BODY], ['tex', 'rubric']]
+    els = to_elements({'gabc': json.dumps(arr), 'gabc_verses': VERSES, 'tex_verses': 'text'})
+    assert els == [
+        ['tex', '\\vspace{1mm}', {}],
+        ['gabc', BODY, {}],
+        ['gabc', '2. Os,(e) lin(g)gua (::)', {'verse': 2, 'continues': True}],
+        ['gabc', '3. Prae(e)sta (::) \nA(ded)men.(cd..) (::)', {'verse': 3, 'continues': True}],
+        ['tex', 'rubric', {}],
+        ['tex', 'text', {'verse': 2}],
+    ]
+    assert elements_gabc_body(els, first_verse=True) == BODY
 
 
 def test_gabc_verses_split_per_stanza_and_beat_tex_verses():

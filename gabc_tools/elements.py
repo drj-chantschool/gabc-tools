@@ -74,8 +74,11 @@ def to_elements(row: Mapping) -> list[list]:
     ``tex_verses_pdf`` (a local chant passes just its ``gabc`` file). GregoBase's
     render order decides which columns count:
 
-    1. ``gabc`` is a JSON element array: it is the whole chant, and both verse
-       columns are ignored, as GregoBase ignores them.
+    1. ``gabc`` is a JSON element array: its elements in order, with ``gabc_verses``
+       (one ``continues`` element per stanza) right after the last ``gabc`` element,
+       and ``tex_verses`` (or ``tex_verses_pdf``) at the very end. GregoBase renders
+       lists this way since 2026-12-13 (upstream issue #20); before that it ignored
+       both verse columns for lists.
     2. ``gabc`` is a string (plain or JSON) and ``gabc_verses`` is set: the score,
        then one ``continues`` element per stanza (``tex_verses`` is not rendered).
     3. ``gabc`` is a string and ``tex_verses`` is set: the score, then a trailing
@@ -89,20 +92,37 @@ def to_elements(row: Mapping) -> list[list]:
         except ValueError:
             arr = None
         if isinstance(arr, list):
-            return [[el[0], el[1], dict(_opts(el))] for el in arr
-                    if isinstance(el, (list, tuple)) and len(el) >= 2 and isinstance(el[1], str)]
+            els = [[el[0], el[1], dict(_opts(el))] for el in arr
+                   if isinstance(el, (list, tuple)) and len(el) >= 2 and isinstance(el[1], str)]
+            verses = row.get('gabc_verses')
+            last = max((i for i, el in enumerate(els) if el[0] == 'gabc'), default=None)
+            if verses and verses.strip() and last is not None:
+                els[last + 1:last + 1] = split_gabc_verses(verses)
+            tail = _tex_verse_element(row)
+            if tail:
+                els.append(tail)
+            return els
 
     els = [[kind, content, {}] for kind, content in gabc_elements(raw) if content.strip()]
     gabc_verses = row.get('gabc_verses')
-    tex_verses = row.get('tex_verses')
-    tex_verses_pdf = row.get('tex_verses_pdf')
     if gabc_verses and gabc_verses.strip():
         els += split_gabc_verses(gabc_verses)
-    elif tex_verses and tex_verses.strip():
-        els.append(['tex', tex_verses, {'verse': 2}])
-    elif tex_verses_pdf and tex_verses_pdf.strip():
-        els.append(['tex', tex_verses_pdf, {'verse': 2, 'reconstructed': True}])
+    else:
+        tail = _tex_verse_element(row)
+        if tail:
+            els.append(tail)
     return els
+
+
+def _tex_verse_element(row: Mapping) -> list | None:
+    """The trailing ``tex`` verse block: ``tex_verses``, else its PDF reconstruction."""
+    tex_verses = row.get('tex_verses')
+    tex_verses_pdf = row.get('tex_verses_pdf')
+    if tex_verses and tex_verses.strip():
+        return ['tex', tex_verses, {'verse': 2}]
+    if tex_verses_pdf and tex_verses_pdf.strip():
+        return ['tex', tex_verses_pdf, {'verse': 2, 'reconstructed': True}]
+    return None
 
 
 def load_elements(value) -> list[list]:
